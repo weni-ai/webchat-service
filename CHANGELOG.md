@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `trackStorefrontEvent({ name, attributes: { visitMode, offerFormat } })`, which sends `back_in_stock_offer_shown` and `back_in_stock_panel_opened` to the store's `POST /_v/private/storefront-events` route. It never throws and never delays the caller. Each event gets an `event_id`, is sent with `fetch` `keepalive`, times out after 5 s, and is retried once on network error, timeout, `429` or `5xx` with the same `event_id`; then it is dropped.
+- `storefrontEvent:error` event (`SERVICE_EVENTS.STOREFRONT_EVENT_ERROR`) with `{ code: 'VALIDATION' | 'HTTP' | 'NETWORK' | 'TIMEOUT', eventName, status?, attempt }`.
+- `storefrontEvents` initialization option (`eventsPath`, `timeoutMs`, `maxRetries` 0 or 1, `retryBaseDelayMs`), with defaults matching the route contract.
+- Optional `visitMode` and `offerFormat` on `subscribeBackInStock`, sent as `visit_mode` and `offer_format`. Missing or invalid values are omitted and never refuse the subscription.
+- TypeScript declarations for `VisitMode`, `OfferFormat`, `StorefrontEventName`, `TrackStorefrontEventInput`, `StorefrontEventErrorPayload` and `StorefrontEventsOptions`.
+
 ## [1.22.0] - 2026-11-25
 
 ### Added

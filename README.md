@@ -115,10 +115,18 @@ const service = new WeniWebchatService({
     maxRetries: 2,
     retryBaseDelayMs: 500,
   },
+
+  // Storefront events. Omit the object to keep these defaults.
+  storefrontEvents: {
+    eventsPath: '/_v/private/storefront-events',
+    timeoutMs: 5000,
+    maxRetries: 1,                         // 0 or 1
+    retryBaseDelayMs: 500,
+  },
 })
 ```
 
-An overridden `subscribePath` that points at another origin is the caller's CORS and session-cookie problem. The service does not attach a token.
+An overridden `subscribePath` or `eventsPath` that points at another origin is the caller's CORS and session-cookie problem. The service does not attach a token.
 
 ## API Reference
 
@@ -435,6 +443,9 @@ service.on('error', (error) => {})
 // Back in stock
 service.on('backInStock:subscribed', ({ skuId, accepted }) => {})
 service.on('backInStock:error', ({ code, skuId, status, attempt, fields }) => {})
+
+// Storefront events
+service.on('storefrontEvent:error', ({ code, eventName, status, attempt }) => {})
 ```
 
 ### Back in stock
@@ -443,7 +454,30 @@ service.on('backInStock:error', ({ code, skuId, status, attempt, fields }) => {}
 
 `validateBackInStockContact({ name, phone })` returns `{ isValid, errors }`. `errors.name` is `'required'` when the trimmed name is empty. `errors.phone` is `'invalid'` when `libphonenumber-js` rejects the digits. The widget keeps as-you-type formatting.
 
-`subscribeBackInStock({ name, phone, skuId, seller, salesChannel, storeLocales, language })` resolves `{ accepted }` or rejects `BackInStockError` (`VALIDATION`, `HTTP`, `TIMEOUT`, `NETWORK`). Empty seller and sales channel become `'1'`. The same SKU and phone already in flight share one request.
+`subscribeBackInStock({ name, phone, skuId, seller, salesChannel, storeLocales, language, visitMode, offerFormat })` resolves `{ accepted }` or rejects `BackInStockError` (`VALIDATION`, `HTTP`, `TIMEOUT`, `NETWORK`). Empty seller and sales channel become `'1'`. The same SKU and phone already in flight share one request.
+
+`visitMode` (`'with_shopping_assistant'` | `'without_shopping_assistant'`) and `offerFormat` (`'bubble'` | `'pill'`) are optional measurement fields, sent as `visit_mode` and `offer_format`. A missing or invalid value is left out of the request and never makes the subscription fail.
+
+### Storefront events
+
+`trackStorefrontEvent({ name, attributes: { visitMode, offerFormat } })` sends a product metric event to the store's `POST /_v/private/storefront-events` route, with the shopper's `vtex_session` cookie (`credentials: 'same-origin'`).
+
+```javascript
+service.trackStorefrontEvent({
+  name: 'back_in_stock_offer_shown',            // or 'back_in_stock_panel_opened'
+  attributes: {
+    visitMode: 'without_shopping_assistant',    // or 'with_shopping_assistant'
+    offerFormat: 'pill',                        // or 'bubble'
+  },
+})
+```
+
+- It returns `undefined` immediately, never throws, and never rejects. The request starts after the caller returns and uses `fetch` with `keepalive: true`.
+- The lists are closed. Any other name or value, or any extra key, sends nothing and emits `storefrontEvent:error` with `code: 'VALIDATION'`. Events never carry shopper data, SKU, URL, visit or session identifiers.
+- Each call gets its own `event_id` (UUID v4). On a network error, a timeout (5 s), `429` or `5xx`, the same event is retried once after 500 ms, with the same `event_id`; any other `4xx` is not retried. After that, the event is dropped and `storefrontEvent:error` reports `{ code: 'HTTP' | 'NETWORK' | 'TIMEOUT', eventName, status?, attempt }`. `status` is present only for `HTTP`.
+- A `202` response counts as delivered, including `{ accepted: false }` when the store's Back in stock agent is inactive.
+- The caller decides when to send. The service does not deduplicate calls; send once per rule.
+- `destroy()` cancels pending retries. A request already in flight is left to the browser.
 
 ### Message `customData`
 

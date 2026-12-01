@@ -1,4 +1,12 @@
 import { stripLeadingZeros } from '../modules/backInStock/offer';
+import {
+  isOfferFormat,
+  isVisitMode,
+} from '../modules/storefrontEvents/registry';
+import type {
+  OfferFormat,
+  VisitMode,
+} from '../modules/storefrontEvents/registry';
 
 const LOCALE_BY_LANGUAGE: Record<string, string> = {
   pt: 'pt-BR',
@@ -15,6 +23,8 @@ export interface BackInStockRequestInput {
   salesChannel?: string | null;
   storeLocales?: string[];
   language?: string;
+  visitMode?: unknown;
+  offerFormat?: unknown;
 }
 
 export interface BackInStockRequestBody {
@@ -24,6 +34,8 @@ export interface BackInStockRequestBody {
   seller: string;
   sales_channel: string;
   locale: string;
+  visit_mode?: VisitMode;
+  offer_format?: OfferFormat;
 }
 
 function digits(value: string): string {
@@ -59,7 +71,9 @@ export function normalizeSkuId(skuId: string | undefined): string {
 
 /**
  * Wire body for the storefront subscribe route. This is the only place
- * the back-in-stock feature uses snake_case.
+ * the back-in-stock feature uses snake_case. The measurement fields are
+ * sent only when they belong to the closed lists; any other value is
+ * omitted so it can never make the subscription fail.
  */
 export function buildBackInStockRequest(
   input: BackInStockRequestInput = {},
@@ -74,5 +88,9 @@ export function buildBackInStockRequest(
     seller: seller === '' ? '1' : seller,
     sales_channel: salesChannel === '' ? '1' : salesChannel,
     locale: resolveNotifyLocale(input.storeLocales, input.language),
+    ...(isVisitMode(input.visitMode) ? { visit_mode: input.visitMode } : {}),
+    ...(isOfferFormat(input.offerFormat)
+      ? { offer_format: input.offerFormat }
+      : {}),
   };
 }

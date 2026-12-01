@@ -44,7 +44,11 @@ export function validateConfig(config) {
     throw new Error('pingInterval must be a number');
   }
 
-  const backInStock = config.backInStock;
+  validateBackInStockOptions(config.backInStock);
+  validateStorefrontEventsOptions(config.storefrontEvents);
+}
+
+function validateBackInStockOptions(backInStock) {
   if (backInStock == null) return;
 
   if (typeof backInStock !== 'object') {
@@ -76,6 +80,48 @@ export function validateConfig(config) {
       backInStock.subscribePath.trim() === '')
   ) {
     throw new Error('subscribePath must be a non-empty string');
+  }
+}
+
+function validateStorefrontEventsOptions(storefrontEvents) {
+  if (storefrontEvents == null) return;
+
+  if (typeof storefrontEvents !== 'object') {
+    throw new Error('storefrontEvents must be an object');
+  }
+
+  const { eventsPath, timeoutMs, maxRetries, retryBaseDelayMs } =
+    storefrontEvents;
+
+  if (
+    eventsPath != null &&
+    (typeof eventsPath !== 'string' || eventsPath.trim() === '')
+  ) {
+    throw new Error('storefrontEvents.eventsPath must be a non-empty string');
+  }
+
+  if (timeoutMs != null && (!Number.isInteger(timeoutMs) || timeoutMs < 1)) {
+    throw new Error('storefrontEvents.timeoutMs must be an integer >= 1');
+  }
+
+  // The contract caps retries at one: losing an event is accepted, keeping
+  // the shopper's page busy with measurement is not.
+  if (
+    maxRetries != null &&
+    (!Number.isInteger(maxRetries) || maxRetries < 0 || maxRetries > 1)
+  ) {
+    throw new Error('storefrontEvents.maxRetries must be 0 or 1');
+  }
+
+  if (
+    retryBaseDelayMs != null &&
+    (typeof retryBaseDelayMs !== 'number' ||
+      !Number.isFinite(retryBaseDelayMs) ||
+      retryBaseDelayMs < 0)
+  ) {
+    throw new Error(
+      'storefrontEvents.retryBaseDelayMs must be a finite number >= 0',
+    );
   }
 }
 
