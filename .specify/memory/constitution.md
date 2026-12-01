@@ -1,41 +1,68 @@
 <!--
   SYNC IMPACT REPORT
   ==================
-  Version change: 2.0.0 → 2.1.0 (MINOR: re-sync with the engineering base
-  constitution, which adds an engineering-origin path to Specification
-  Traceability; every spec compliant with 2.0.0 remains compliant)
+  Version change: 2.1.0 → 2.2.0 (MINOR: re-sync with the engineering and
+  frontend base constitutions, which add four principles and expand several
+  existing ones; no principle is removed or weakened, and principles I–XVI
+  keep their numbers so existing specs that cite them stay valid)
 
+  Added principles (appended, not renumbered):
+    - XVII. Proportional Design (root) → absorbs the base intent of the
+      Defensive Programming and Maintainability quality sections, which
+      remain as project instantiations of XVII
+    - XVIII. Contained Changes (root)
+    - XIX. Verification Integrity (root)
+    - XX. Client Trust Boundary (frontend)
   Modified principles:
-    - II. Specification Traceability → specs either derive from a pinned
-      product spec (existing "Inheritance from Product Spec" section) or
-      originate in engineering (new "Origin Without Product Spec" section
-      with problem and acceptance criteria)
-    - III. No Silent Divergence → scoped to specs derived from a product spec
+    - VIII. Observability → errors MUST NOT be silently swallowed; caught
+      failures are handled as expected control flow or recorded with
+      structured context
+    - IX. Code as Documentation → comments MUST explain why and MUST NOT
+      restate what; dead branches and commented-out code forbidden
+    - X. Type Safety → transitional "first new file adds the TS toolchain"
+      clause removed (fulfilled in 1.21.0); the toolchain MUST stay
+      TypeScript-capable and `npm run typecheck` MUST pass
+    - XIV. WebSocket Contract & Data Boundaries → names the HTTP adapter
+      (`src/network/BackInStockClient.ts`) and the outbound builders
+    - XV. State Management & Async Correctness → superseded or concurrent
+      requests MUST be cancelled or ignored so stale responses cannot
+      overwrite newer state
   Modified sections:
-    - Delivery Workflow → specs open with the inheritance or origin section;
-      Constitution Check covers the spec origin path
-  Added principles: None
+    - Testing → behavior-focused assertions on emitted events, async
+      states, and normalized payloads; hermetic suite per XIX
+    - Performance → runtime dependencies updated (`eventemitter3`,
+      `libphonenumber-js`); bounded collections; listener and timer cleanup
+      on `destroy()` and disconnect
+    - Defensive Programming, Maintainability → reframed as project
+      instantiations of XVII
+    - Delivery Workflow → Constitution Check covers XVII–XX
   Added sections: None
   Removed sections: None
 
-  Previous amendment (2.0.0, 2026-10-01): adopted the VTEX CX engineering +
-  frontend base constitutions; principles renumbered I–XVI; added Quality
-  Standards and UI and Styling Standards.
+  Previous amendments: 2.1.0 (2026-10-27) added the engineering-origin path
+  to II/III; 2.0.0 (2026-10-01) adopted the VTEX CX engineering + frontend
+  base constitutions and renumbered I–XVI.
 
-  Project exceptions (approved by maintainer on 2026-10-01, unchanged):
-    - X. Type Safety: base MUST kept; the first change that adds a source
-      file MUST also add TypeScript support to the toolchain.
+  Project exceptions (approved by maintainer on 2026-10-01, still valid):
     - XII. Naming Conventions: files exporting a single class keep
       PascalCase file names.
-    - Testing: new tests colocated under src/<area>/tests/; the legacy
-      top-level tests/ directory migrates incrementally.
+    - Testing: new tests colocated under src/<area>/tests/ (instead of
+      `__tests__/`); the legacy top-level tests/ directory migrates
+      incrementally.
+  Exception retired:
+    - X. Type Safety transitional toolchain clause: Babel
+      `@babel/preset-typescript`, Rollup `.ts` extensions, Jest `.ts`
+      matching/coverage, and the `typescript-eslint` parser are in place.
 
   Templates requiring updates:
     - .specify/templates/plan-template.md ✅ Constitution Check present
     - .specify/presets/vtex-cx-engineering/templates/spec-template.md ✅
-      replaces the core spec template and provides both opening sections
-      ("Inheritance from Product Spec" / "Origin Without Product Spec")
+      provides both opening sections ("Inheritance from Product Spec" /
+      "Origin Without Product Spec")
+    - .specify/presets/vtex-cx-engineering/templates/plan-additions.md ✅
+      no principle-specific references
     - .specify/templates/tasks-template.md ✅ phased structure compatible
+    - .specify/extensions/vtex-cx-review ✅ reads "Domains:" below
 
   Follow-up TODOs:
     - TODO(BRANCH_PROTECTION): confirm GitHub branch protection on the main
@@ -44,19 +71,29 @@
       pull_request trigger so lint is a required PR check.
     - TODO(DEPENDENCY_AUDIT): no vulnerability scan in CI (e.g. npm audit
       or Dependabot); add one to satisfy VII.
-    - TODO(TS_TOOLCHAIN): Rollup input is src/index.js without a TS plugin,
-      Babel has no TS preset, Jest matches *.test.js only, ESLint lints .js
-      only. Must be resolved by the first change that adds a source file.
+    - TODO(CI_TYPECHECK): Babel strips types without checking them and no
+      workflow runs `npm run typecheck`, so `strict` is not enforced in CI;
+      tsconfig.json also excludes tests/, leaving .ts tests unchecked. Add
+      a typecheck step to satisfy X and XIX.
     - TODO(CHANGELOG_BACKFILL): CHANGELOG.md jumps from 1.10.3 to 1.18.0
-      and lacks 1.19.2 (package.json is 1.19.2); backfill 1.11.0–1.17.2
-      and add the 1.19.2 entry.
-    - TODO(RELEASE_COMMITS): release commits are inconsistent (bare
-      "1.19.2" alongside "chore: bump version to 1.19.1"); standardize on
+      and lacks the tagged 1.19.2 release; backfill 1.11.0–1.17.2 and add
+      the 1.19.2 entry.
+    - TODO(RELEASE_COMMITS): release commits are still bare versions
+      ("1.21.0", "1.22.0"); standardize on
       `npm version <bump> -m "chore: release %s"`.
     - TODO(SPEC_001_ORIGIN): specs/001-pdp-starters-bridge/spec.md opens
       with neither the "Inheritance from Product Spec" nor the "Origin
       Without Product Spec" section; the maintainer must decide which path
       applies (its input references the get_pdp_starters architecture).
+    - TODO(SPEC_003_DOMAIN_LABEL): specs/003-back-in-stock-to-service/spec.md
+      declares "frontend-platform" in its **Repository** line, but this
+      repository is a headless library under the frontend domain; the
+      review extension would load the CX Platform lens for it. Correct the
+      label to "frontend".
+    - TODO(TEST_COLOCATION): the back-in-stock tests added in 1.21.0
+      (tests/backInStock.*.test.ts, tests/service.backInStock.test.ts) live
+      in the legacy top-level tests/ directory; move them next to
+      src/modules/backInStock/ and src/network/.
     - TODO(SNAKE_CASE_PAYLOADS): emitted message payloads expose
       snake_case fields (e.g. product_items); normalizing them is a breaking
       change and needs a deprecation path per IV.
@@ -64,9 +101,13 @@
       console.warn; migrate to structured context per VIII.
 
   Provenance:
-    - Source: weni-ai/vtex-cx-engineering-constitutions (main)
+    - Source: weni-ai/vtex-cx-engineering-constitutions (main @ 963ed7a)
+    - Speckit preset/extension release: 1.2.0
     - Bases: base-constitution.md, frontend/base-constitution.md
     - Domains: frontend
+    - Domain note: frontend-platform was evaluated and not applied; it
+      targets CX Platform microfrontends and host applications, while this
+      package is a framework-agnostic headless library with no Unnnic UI.
     - Precedence: root > frontend > project layer
 -->
 
@@ -229,25 +270,35 @@ attempt). Errors MUST carry the correlation identifiers available in the
 protocol (e.g. message ID, request type) so consumer, library, and socket
 server logs can be joined. Console output MUST be limited to `console.warn` /
 `console.error` with a module prefix and a structured context argument.
+Errors MUST NOT be silently swallowed: a caught failure MUST either be
+handled explicitly as part of expected control flow (e.g. a retry decided by
+`RetryStrategy`) or recorded with structured context and surfaced through an
+error event or rejected promise.
 
 **Rationale:** structured, privacy-safe telemetry makes incidents across
-consumer apps diagnosable without creating new data-exposure risks.
+consumer apps diagnosable without creating new data-exposure risks, while
+forbidding silent catch-all handlers prevents failures from disappearing
+without a trace.
 
 ### IX. Code as Documentation
 
 All code MUST be written in English, including identifiers, comments, and
 documentation; domain terms or acronyms meaningful only in the original
-language MAY remain untranslated. Code MUST prioritize readability over
-brevity. Every non-trivial decision MUST be documented with comments that
-explain the "why" (intent, trade-offs, browser caveats for WebSocket,
-MediaRecorder, `localStorage`), not the "what". Exported functions and types
-MUST have JSDoc (or TSDoc) describing behavior, parameters, and return
-values. Debug code, dead branches, and commented-out implementations MUST
-NOT be committed.
+language MAY remain untranslated. Code MUST prioritize clarity over brevity
+or cleverness so that what happens is evident where it is written. Comments
+MUST explain *why* a non-obvious decision was made — the constraint,
+trade-off, or external quirk behind it (e.g. browser caveats for WebSocket,
+MediaRecorder, `localStorage`) — and MUST NOT restate *what* the code
+already expresses; code that needs a comment to explain what it does SHOULD
+be rewritten to say it directly. Exported functions and types MUST have
+JSDoc (or TSDoc) describing behavior, parameters, and return values, since
+they are the published API reference for consumers. Debug code, dead
+branches, and commented-out implementations MUST NOT be committed.
 
 **Rationale:** a library debugged across diverse consumer environments needs
-globally readable code; comments that explain reasoning stop future
-developers from breaking invariants they cannot see.
+globally readable code; comments that capture reasoning preserve invariants
+the code cannot express, whereas narrative comments and dead code drift out
+of sync and mislead readers.
 
 ### X. Type Safety
 
@@ -258,16 +309,20 @@ definitions MUST be explicit; `any` SHOULD be avoided except when
 interfacing with untyped external libraries. `strict` MUST remain enabled in
 `tsconfig.json`.
 
-- The first change that adds a new file MUST also make the toolchain
-  TypeScript-capable: Rollup MUST compile `.ts` sources into the CJS, ESM,
+- The toolchain MUST stay TypeScript-capable: Rollup (via Babel
+  `@babel/preset-typescript`) MUST compile `.ts` sources into the CJS, ESM,
   and UMD bundles; Jest MUST transform and match `.ts` tests and include
-  them in coverage; ESLint MUST lint `.ts` files.
+  them in coverage; ESLint MUST lint `.ts` files through the
+  `typescript-eslint` parser.
+- Because Babel strips types without checking them, `npm run typecheck`
+  (`tsc --noEmit`) MUST pass before review.
 - While JavaScript sources remain, `src/types/index.d.ts` MUST be updated in
   the same pull request as any public API change.
 
 **Rationale:** static typing catches errors at compile time and documents the
 public contract inline; gradual migration allows adoption without blocking
-delivery, and coupling it to the first new file avoids an indefinite delay.
+delivery, and an explicit type check keeps `strict` meaningful when the
+bundler only strips types.
 
 ### XI. Single Responsibility
 
@@ -323,10 +378,10 @@ self-documenting.
 ### XIV. WebSocket Contract & Data Boundaries
 
 Network I/O MUST be encapsulated in dedicated transport modules
-(`WebSocketManager`, `network/`, or a dedicated adapter for any future HTTP
-integration), never in the facade or utilities. Message behavior MUST be
-deterministic from the incoming payload, configuration, and documented
-defaults.
+(`WebSocketManager` for the socket, `src/network/` adapters such as
+`BackInStockClient` for HTTP), never in the facade or utilities. Message
+behavior MUST be deterministic from the incoming payload, configuration,
+and documented defaults.
 
 - Incoming messages MUST be validated and normalized at the boundary before
   reaching internal logic; business logic MUST live outside handler bodies
@@ -334,7 +389,8 @@ defaults.
 - Internal code MUST use camelCase. Backend snake_case fields MUST be
   normalized at the adapter layer and MUST NOT leak into state, business
   logic, or emitted payloads. Outbound wire-format builders
-  (`src/utils/messageBuilder.js`) MAY use the backend naming convention.
+  (`src/utils/messageBuilder.js`, `src/utils/backInStockRequestBuilder.ts`)
+  MAY use the backend naming convention.
   Existing snake_case fields in emitted payloads MUST change only through
   the deprecation path in IV.
 - Configuration MUST come from initialization options or documented
@@ -360,13 +416,17 @@ Async operations (connect, send, upload, recording, history, starters) MUST
 track pending, success, and error states consistently and expose them via
 promises, events, or state. Silent failures MUST NOT occur. Contradictory
 states (e.g. connected and reconnecting simultaneously) MUST be prevented.
-Double submissions MUST be guarded against. When an optimistic update (e.g.
-`message:added` before server acknowledgment) fails, state MUST be rolled
-back or marked failed and the change emitted.
+Double submissions MUST be guarded against (e.g. a second
+`subscribeBackInStock` for the same SKU and phone while one is in flight).
+Superseded or concurrent requests (e.g. starters for a product the shopper
+already left, a history page requested before a reset) MUST be cancelled or
+ignored so stale responses cannot overwrite newer state. When an optimistic
+update (e.g. `message:added` before server acknowledgment) fails, state MUST
+be rolled back or marked failed and the change emitted.
 
-**Rationale:** incorrect async state is among the most common sources of bugs
-and broken UX in consumers; a single source of truth keeps data flow
-traceable.
+**Rationale:** incorrect async state and out-of-order responses are among
+the most common sources of bugs and broken UX in consumers; a single source
+of truth keeps data flow traceable.
 
 ### XVI. Resilience & Error Handling
 
@@ -386,6 +446,102 @@ explicit failure paths.
 networks; weak error handling makes message loss and state corruption hard
 to reproduce.
 
+### XVII. Proportional Design
+
+Every change MUST use the simplest design that satisfies the current
+specification within the established architecture (XIII). Abstractions,
+indirection layers, extension points, or configuration options MUST NOT be
+introduced for hypothetical future needs when only a single concrete use
+case exists, unless required by an architectural boundary of the project
+(e.g. the transport adapters in XIV). Every decision encoded in code or
+configuration — a business rule, a shared default, a protocol constant —
+MUST have a single source of truth within the repository, whereas incidental
+duplication MAY remain local when extracting it would create premature
+coupling. Root causes MUST be fixed rather than masked with workarounds, and
+redundant checks SHOULD NOT repeat invariants already enforced by types,
+validators, or an upstream boundary. The Defensive Programming and
+Maintainability sections under Quality Standards instantiate this principle
+for this repository.
+
+**Rationale:** speculative abstractions, pass-through wrappers, and
+redundant defensive checks add cognitive and maintenance cost without
+solving a real problem today. A single source of truth per decision prevents
+behavioral drift, and waiting for concrete use cases before abstracting
+keeps coupling low.
+
+### XVIII. Contained Changes
+
+A change MUST be limited to the context it was asked to address.
+Refactoring, renaming, reformatting (including Prettier rewrites of
+untouched code), or behavior adjustments outside that context MUST NOT ride
+along; each belongs to its own change. This principle governs the scope of a
+change as a whole; the atomic-commit rule (VI) governs how that change is
+divided internally, and a change that stays within scope MAY still span
+several commits. Extractions required by XI when touching an oversized
+module are in scope only for the responsibility being changed.
+
+**Rationale:** a change that reaches beyond its stated scope is a change
+nobody reviewed on purpose. It hides the intended fix inside unrelated
+edits, makes the diff expensive to read, and turns a revert of a published
+release into a choice between losing the fix and keeping an unrelated
+regression.
+
+### XIX. Verification Integrity
+
+Automated checks and tests MUST verify real behavior and MUST fail when the
+behavior, contract, or guard they cover regresses. A test MUST NOT mock,
+stub, or bypass the subject, validator, normalizer, or boundary contract it
+claims to prove (e.g. a `MessageProcessor` normalization test MUST exercise
+the real normalization, mocking only the WebSocket and browser APIs around
+it). The Jest suite run on every change MUST be deterministic and hermetic:
+WebSocket servers, HTTP endpoints, timers, and browser media and storage
+APIs MUST be stubbed or faked at the boundary rather than called live.
+Suites that intentionally exercise real dependencies (integration,
+end-to-end, contract against `weni-webchat-socket`) MAY reach them only when
+labeled as such, run in a dedicated stage separate from the per-change
+suite, and never target production resources. Failing checks, ESLint rules,
+type checks, or the coverage gate MUST NOT be silenced or skipped (e.g.
+`eslint-disable`, `@ts-ignore`, `test.skip`, lowering `COVERAGE_THRESHOLD`)
+without an explicit justification in the code and the pull request.
+
+**Rationale:** a green suite that mocks away the mechanism under test,
+passes through regressions, or disables quality gates creates false
+confidence where defects hide. Hermetic boundaries keep the suite fast and
+reproducible, while a separately labeled integration stage still proves the
+real wiring that stubs cannot.
+
+### XX. Client Trust Boundary
+
+The library executes inside host storefronts outside the organization's
+control; anything it ships or holds can be inspected and tampered with.
+
+- Client-side checks (e.g. the back-in-stock offer decision, contact
+  validation) MUST be treated as user-experience affordances, never as
+  authorization enforcement; the server endpoints remain the authority.
+- Unauthorized or cross-tenant data MUST NOT be fetched to the client to be
+  filtered in memory.
+- Server secrets and private credentials MUST NOT be imported into the
+  library or exposed through build-time configuration; only consumer-supplied
+  runtime values (VII) are allowed.
+- Untrusted or external values (message text, stream component payloads,
+  CTA and media URLs) MUST NOT reach raw HTML sinks, dynamic code evaluation,
+  or unvalidated `javascript:` / `data:` URLs; URLs emitted for navigation
+  MUST be validated as complete `http(s)` URLs (precedent:
+  `isCompleteHttpUrl` in `src/utils/streamComponents.ts`).
+- Any cross-window message listener MUST validate `origin` against an
+  explicit allowlist, and any redirect the library triggers MUST be limited
+  to same-origin paths or an explicit allowlist.
+- Session tokens and personal data (phone, name, contact data) MUST NOT be
+  exposed in URLs, browser storage other than the documented keys managed by
+  `StorageManager`, emitted events not documented to carry them, or console
+  output.
+
+**Rationale:** a library embedded in third-party pages inherits their attack
+surface. Keeping authority on the server, validating URLs and origins, and
+confining tokens and personal data to approved channels prevents XSS,
+credential leakage, and open-redirect vulnerabilities in every consumer at
+once.
+
 ## Quality Standards
 
 ### Testing
@@ -402,16 +558,18 @@ interactions, or state management change.
   `tests/` directory SHOULD move next to their module when that module is
   substantially changed; shared fixtures move with them or to
   `src/<area>/tests/_helpers/`.
-- Tests MUST verify behavior and outcomes, not implementation details. Tests
-  MUST NOT be added solely to raise coverage. A test that would still pass
-  after a regression MUST be fixed or removed.
+- Tests MUST verify consumer-observable behavior — emitted events and their
+  payloads, resolved or rejected promises, async state transitions, and
+  normalized boundary output — not implementation details. Tests MUST NOT
+  be added solely to raise coverage. A test that would still pass after a
+  regression MUST be fixed or removed (XIX).
 - Tests MUST NOT hit live WebSocket servers or network; transports and
-  browser APIs MUST be mocked.
+  browser APIs MUST be mocked at the boundary (XIX).
 - Global coverage (statements, branches, functions, lines) MUST stay at or
   above the CI `COVERAGE_THRESHOLD` (default 80%); changed modules SHOULD
   reach 80% line and branch coverage unless the plan records an exception.
-- ESLint (with Prettier) and Jest MUST pass locally before review and in CI
-  before merge.
+- ESLint (with Prettier), `npm run typecheck`, and Jest MUST pass locally
+  before review and in CI before merge.
 
 **Rationale:** colocated, behavior-focused tests survive refactors and are
 easy to discover; regressions in a shared library are cheap to introduce and
@@ -432,16 +590,23 @@ improves usability for all users.
 ### Performance
 
 Unused dependencies MUST be removed; runtime dependencies MUST be minimal and
-justified (currently only `eventemitter3`). Heavy computations (e.g. MP3
-encoding, message stream processing) MUST be memoized, debounced, or kept
-off hot paths when triggered by frequent events. Bundled assets MUST be
-optimized. Bundle size impact SHOULD be measured against the current
-`dist/` output before adding a dependency. Initial load SHOULD prioritize
-what consumers need above the fold (e.g. defer recorder and converter work
-until used).
+justified (currently `eventemitter3`, and `libphonenumber-js/max` for
+back-in-stock contact validation, which the UMD bundle inlines). Heavy
+computations (e.g. MP3 encoding, message stream processing, phone number
+parsing) MUST be memoized, debounced, or kept off hot paths when triggered
+by frequent events. Collections that grow with conversation length (state
+messages, stored conversation, history pages) MUST be paginated or capped
+and keyed by stable message IDs rather than array indices. Subscriptions,
+timers (ping, reconnect, stream timeouts), observers, media streams, and
+global listeners the library registers MUST be released on `disconnect()`
+and `destroy()`. Bundled assets MUST be optimized. Bundle size impact SHOULD
+be measured against the current `dist/` output before adding a dependency.
+Initial load SHOULD prioritize what consumers need above the fold (e.g.
+defer recorder and converter work until used).
 
-**Rationale:** the library runs inside storefronts where bundle size and main
-thread time directly affect conversion.
+**Rationale:** the library runs inside storefronts where bundle size, main
+thread time, and memory stability over long sessions directly affect
+conversion.
 
 ### Internationalization
 
@@ -459,23 +624,26 @@ output.
 
 ### Defensive Programming
 
-Defensive guards (null checks, fallback branches, runtime assertions) SHOULD
-only be added when the invalid state is realistically reachable — for
-example, at the WebSocket and browser API boundaries. Root causes MUST be
-fixed rather than masked. Guards MUST follow the patterns already established
-in the surrounding code (e.g. `src/utils/validators.js`).
+Applies XVII to runtime guards. Defensive guards (null checks, fallback
+branches, runtime assertions) SHOULD only be added when the invalid state is
+realistically reachable — for example, at the WebSocket, HTTP, and browser
+API boundaries — and SHOULD NOT repeat checks already enforced by
+TypeScript types or by the boundary validators. Root causes MUST be fixed
+rather than masked. Guards MUST follow the patterns already established in
+the surrounding code (e.g. `src/utils/validators.js`).
 
 **Rationale:** unnecessary guards obscure real logic; fixing root causes
 yields more robust code than layers of protection.
 
 ### Maintainability
 
-Business rules (allowed file types, size limits, message type mapping,
-retry policy) MUST NOT be duplicated; they MUST be centralized in a single
-source of truth such as `src/utils/constants.js`. Local duplication of
-utility code MAY exist when extraction would create unnecessary coupling.
-Abstractions SHOULD only be created when a clear pattern exists across
-multiple use cases.
+Applies XVII's single source of truth. Business rules (allowed file types,
+size limits, message type mapping, stream component types, retry policy,
+back-in-stock defaults) MUST NOT be duplicated; they MUST be centralized in
+a single source of truth such as `src/utils/constants.js` or the owning
+module under `src/modules/`. Local duplication of utility code MAY exist
+when extraction would create unnecessary coupling. Abstractions SHOULD only
+be created when a clear pattern exists across multiple use cases.
 
 **Rationale:** premature abstraction creates coupling worse than the
 duplication it removes; centralize rules, tolerate incidental duplication.
@@ -527,9 +695,11 @@ with the host storefront's styles.
   cases, functional and non-functional requirements, and measurable success
   criteria before planning.
 - Plans MUST include a Constitution Check covering: spec origin path,
-  traceability and divergences, public contract and SemVer impact, security, observability,
-  type safety and toolchain, file size and naming, transport and data
-  boundaries, async state correctness, tests and coverage, and changelog.
+  traceability and divergences, public contract and SemVer impact, security
+  and client trust boundary, observability, type safety and toolchain, file
+  size and naming, transport and data boundaries, async state correctness,
+  proportional design and change scope, verification integrity, tests and
+  coverage, and changelog.
 - Tasks MUST include test work, security or configuration work, changelog
   and README updates, and any consumer-facing follow-up required for release.
 - Pull requests MUST explain behavioral impact, breaking changes, and
@@ -573,4 +743,4 @@ MUST enforce it.
 - Open exceptions MUST be documented in the plan or pull request and
   approved explicitly.
 
-**Version**: 2.1.0 | **Ratified**: 2026-03-09 | **Last Amended**: 2026-10-27
+**Version**: 2.2.0 | **Ratified**: 2026-03-09 | **Last Amended**: 2026-12-01
