@@ -45,6 +45,9 @@ export interface ServiceConfig {
     retryBaseDelayMs?: number
   }
 
+  // Storefront events. Every field is optional.
+  storefrontEvents?: StorefrontEventsOptions
+
   // NEW: Professional logging system
   logLevel?: 'debug' | 'info' | 'warn' | 'error'
   logEnabled?: boolean
@@ -531,6 +534,47 @@ export class BackInStockError extends Error {
   }
 }
 
+export type VisitMode = 'with_shopping_assistant' | 'without_shopping_assistant'
+
+export type OfferFormat = 'bubble' | 'pill'
+
+export type StorefrontEventName =
+  | 'back_in_stock_offer_shown'
+  | 'back_in_stock_panel_opened'
+
+export interface TrackStorefrontEventInput {
+  name: StorefrontEventName
+  attributes: {
+    visitMode: VisitMode
+    offerFormat: OfferFormat
+  }
+}
+
+export type StorefrontEventErrorCode =
+  | 'VALIDATION'
+  | 'HTTP'
+  | 'NETWORK'
+  | 'TIMEOUT'
+
+/** Payload of `storefrontEvent:error`. `status` is set only for `HTTP`. */
+export interface StorefrontEventErrorPayload {
+  code: StorefrontEventErrorCode
+  eventName: string
+  status?: number
+  attempt: number
+}
+
+export interface StorefrontEventsOptions {
+  /** Same-origin path of the events route. Default `/_v/private/storefront-events`. */
+  eventsPath?: string
+  /** Default 5000. */
+  timeoutMs?: number
+  /** 0 or 1. Default 1. */
+  maxRetries?: number
+  /** Default 500. */
+  retryBaseDelayMs?: number
+}
+
 export default class WeniWebchatService {
   constructor(config: ServiceConfig)
 
@@ -585,7 +629,18 @@ export default class WeniWebchatService {
     salesChannel?: string | null
     storeLocales?: string[]
     language?: string
+    /** Measurement only. An invalid value is omitted, never refused. */
+    visitMode?: VisitMode
+    /** Measurement only. An invalid value is omitted, never refused. */
+    offerFormat?: OfferFormat
   }): Promise<{ accepted: boolean }>
+
+  // Storefront events
+  /**
+   * Returns immediately and never throws. A dropped event is reported only
+   * through `storefrontEvent:error`.
+   */
+  trackStorefrontEvent(input: TrackStorefrontEventInput): void
 
   // Context
   setContext(context: string): void
@@ -622,7 +677,15 @@ export default class WeniWebchatService {
   getFileConfig(): FileConfig
 
   // Events
+  on(
+    event: 'storefrontEvent:error',
+    callback: (payload: StorefrontEventErrorPayload) => void
+  ): this
   on(event: string, callback: (...args: any[]) => void): this
+  off(
+    event: 'storefrontEvent:error',
+    callback: (payload: StorefrontEventErrorPayload) => void
+  ): this
   off(event: string, callback: (...args: any[]) => void): this
   emit(event: string, ...args: any[]): boolean
 

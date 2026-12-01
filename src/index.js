@@ -18,6 +18,8 @@ import { BackInStockError } from './modules/backInStock/error';
 import { evaluateBackInStockOffer } from './modules/backInStock/offer';
 import { validateBackInStockContact } from './modules/backInStock/contact';
 import { BackInStockSubscription } from './modules/backInStock/subscription';
+import { StorefrontEventTracker } from './modules/storefrontEvents/StorefrontEventTracker';
+import { generateUUID } from './utils/helpers';
 import {
   DEFAULTS,
   SERVICE_EVENTS,
@@ -127,6 +129,20 @@ export default class WeniWebchatService extends EventEmitter {
           config.backInStock?.retryBaseDelayMs ??
           DEFAULTS.BACK_IN_STOCK_RETRY_BASE_DELAY_MS,
       },
+      storefrontEvents: {
+        eventsPath:
+          config.storefrontEvents?.eventsPath ||
+          DEFAULTS.STOREFRONT_EVENTS_PATH,
+        timeoutMs:
+          config.storefrontEvents?.timeoutMs ??
+          DEFAULTS.STOREFRONT_EVENTS_TIMEOUT_MS,
+        maxRetries:
+          config.storefrontEvents?.maxRetries ??
+          DEFAULTS.STOREFRONT_EVENTS_MAX_RETRIES,
+        retryBaseDelayMs:
+          config.storefrontEvents?.retryBaseDelayMs ??
+          DEFAULTS.STOREFRONT_EVENTS_RETRY_BASE_DELAY_MS,
+      },
     };
 
     // Initialize retry strategy for WebSocket reconnection
@@ -152,6 +168,12 @@ export default class WeniWebchatService extends EventEmitter {
     this.backInStockSubscription = new BackInStockSubscription({
       emit: (event, payload) => this.emit(event, payload),
       options: this.config.backInStock,
+    });
+    this.storefrontEventTracker = new StorefrontEventTracker({
+      emitError: (payload) =>
+        this.emit(SERVICE_EVENTS.STOREFRONT_EVENT_ERROR, payload),
+      createEventId: generateUUID,
+      options: this.config.storefrontEvents,
     });
 
     this.history = new HistoryManager(this.websocket);
@@ -680,6 +702,19 @@ export default class WeniWebchatService extends EventEmitter {
     return this.backInStockSubscription.subscribe(input);
   }
 
+  /**
+   * Sends a storefront metric event (for example `back_in_stock_offer_shown`)
+   * to the store's storefront-events route. Returns immediately, never
+   * throws, and never rejects: a dropped event is reported only through
+   * `storefrontEvent:error` with `{ code, eventName, status?, attempt }`.
+   *
+   * @param {{ name: string, attributes: { visitMode: string, offerFormat: string } }} input
+   * @returns {void}
+   */
+  trackStorefrontEvent(input) {
+    this.storefrontEventTracker.track(input);
+  }
+
   setContext(context) {
     this.state.setContext(context);
     this.emit(SERVICE_EVENTS.CONTEXT_CHANGED, context);
@@ -1088,6 +1123,7 @@ export default class WeniWebchatService extends EventEmitter {
     this.state.getMessages().forEach((message) => {
       revokeBlobUrl(message && message.media);
     });
+    this.storefrontEventTracker.dispose();
     this.disconnect();
     this.removeAllListeners();
     this._initialized = false;

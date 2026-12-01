@@ -144,6 +144,12 @@ export const DEFAULTS = {
   BACK_IN_STOCK_MAX_RETRIES: 2,
   BACK_IN_STOCK_RETRY_BASE_DELAY_MS: 500,
 
+  // Storefront events
+  STOREFRONT_EVENTS_PATH: '/_v/private/storefront-events',
+  STOREFRONT_EVENTS_TIMEOUT_MS: 5000,
+  STOREFRONT_EVENTS_MAX_RETRIES: 1,
+  STOREFRONT_EVENTS_RETRY_BASE_DELAY_MS: 500,
+
   // Files
   MAX_FILE_SIZE: 32 * 1024 * 1024, // 32MB
   COMPRESS_IMAGES: true,
@@ -336,6 +342,9 @@ export const SERVICE_EVENTS = {
   // Back in stock
   BACK_IN_STOCK_SUBSCRIBED: 'backInStock:subscribed',
   BACK_IN_STOCK_ERROR: 'backInStock:error',
+
+  // Storefront events
+  STOREFRONT_EVENT_ERROR: 'storefrontEvent:error',
 };
 
 export const LOG_LEVELS = {
